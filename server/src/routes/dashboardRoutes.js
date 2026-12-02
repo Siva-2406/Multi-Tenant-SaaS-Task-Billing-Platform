@@ -1,0 +1,2 @@
+import {Router} from 'express';import {authenticate} from '../middleware/authenticate.js';import {requireRole} from '../middleware/requireRole.js';import {asyncHandler} from '../utils/asyncHandler.js';import * as c from '../controllers/dashboardController.js';
+const r=Router();r.use(authenticate);r.get('/summary',asyncHandler(c.summary));r.get('/member-workload',requireRole('Owner','Admin'),asyncHandler(c.memberWorkload));export default r;
