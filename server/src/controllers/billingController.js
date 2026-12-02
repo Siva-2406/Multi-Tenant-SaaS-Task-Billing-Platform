@@ -82,7 +82,7 @@ export async function downgrade(req,res) {
     const priceId=planKey==='pro'?env.stripePricePro:env.stripePriceBusiness;
     if(!priceId) throw new AppError('Configure the Stripe Price ID for this plan before changing it.',503,'STRIPE_PRICE_MISSING');
     const remote=await stripe().subscriptions.retrieve(sub.providerSubscriptionId);
-    await stripe().subscriptions.update(sub.providerSubscriptionId,{items:[{id:remote.items.data[0].id,price:priceId}],proration_behavior:'create_prorations'});
+    await stripe().subscriptions.update(sub.providerSubscriptionId,{items:[{id:remote.items.data[0].id,price:priceId}],proration_behavior:'create_prorations',metadata:{tenantId:String(req.tenantId),plan:planKey}});
     sub.plan=planKey;sub.cancelAtPeriodEnd=false;await sub.save();await Tenant.updateOne({_id:req.tenantId},{$set:{plan:planKey}});
     return send(res,sub,'Plan changed in Stripe.');
   }
