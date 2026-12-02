@@ -187,3 +187,82 @@ git checkout main
 ```
 
 Implementation, scripts, tests and deployment material will be added in the following phases.
+
+
+---
+
+## Implementation update — Phase 3 frontend
+
+The React 18 + Vite frontend is now in `client/`. It includes:
+
+- Login and workspace registration, with token persistence and authenticated route gating.
+- Responsive sidebar, workspace navigation, account controls and toast notifications.
+- Dashboard cards, weekly activity chart, plan usage, recent tasks and activity.
+- Kanban-style task board with status filters, search, task create/edit/move/delete.
+- Project list, progress indicators and project CRUD.
+- Team list, invitation creation/token display, role changes and member removal.
+- Billing plan cards, current subscription and printable invoice history view.
+- Workspace settings and security/role summary.
+- Responsive layouts for desktop, tablet and mobile.
+
+### Run the application
+
+Requirements: Node.js 18+, npm, and MongoDB running locally or an Atlas connection.
+
+1. Clone the repository and install the monorepo dependencies:
+
+   ```bash
+   git clone https://github.com/Siva-2406/Multi-Tenant-SaaS-Task-Billing-Platform.git
+   cd Multi-Tenant-SaaS-Task-Billing-Platform
+   npm install
+   ```
+
+2. Configure the backend:
+
+   ```bash
+   cp server/.env.example server/.env
+   ```
+
+   Set `MONGODB_URI` to your MongoDB connection string and replace `JWT_SECRET` with a random secret of at least 32 characters. Keep `PAYMENT_MODE=simulated` for the local demo.
+
+3. Configure the frontend:
+
+   ```bash
+   cp client/.env.example client/.env
+   ```
+
+   Set `VITE_API_URL=http://localhost:5000/api/v1` if the API is running on the default local port.
+
+4. Start the backend and frontend in separate terminals:
+
+   ```bash
+   npm run dev:server
+   ```
+
+   ```bash
+   npm run dev:client
+   ```
+
+   Open the Vite URL printed in the client terminal (normally http://localhost:5173). The API health endpoint is http://localhost:5000/health.
+
+5. To seed demo data:
+
+   ```bash
+   npm run seed
+   ```
+
+   Demo owner accounts: `owner@demo.taskflow.test` and `owner2@demo.taskflow.test`. Password for seeded demo users: `DemoPass123!`. Change or remove these accounts before any public deployment.
+
+### Frontend implementation notes
+
+The client stores the short-lived access JWT in browser localStorage for this teaching/demo implementation and sends it as a Bearer token. A production deployment should consider an HttpOnly, Secure, SameSite cookie strategy, refresh-token rotation and stronger session revocation. The UI hides role-restricted navigation, but backend middleware remains the authority for every protected action.
+
+Billing plan display and invoice print view are connected. Checkout, plan changes and cancellation remain disabled in the UI until Phase 4 implements and verifies the payment workflow. Invitation email delivery is not configured; the backend currently returns an invitation token for controlled demonstration.
+
+### Phase completion status
+
+- [x] Phase 1 — Architecture, models and API contract documented.
+- [x] Phase 2 — Initial Express/Mongoose backend and API routes committed.
+- [x] Phase 3 — React frontend committed and connected to the API.
+- [ ] Phase 4 — Stripe test checkout, signed webhook and simulated payment lifecycle.
+- [ ] Phase 5 — Full integration tests, final seed verification, deployment guide and viva/demo material.
