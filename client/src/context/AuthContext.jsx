@@ -1,0 +1,8 @@
+import {createContext,useContext,useEffect,useState} from 'react';import api from '../services/api.js';
+const AuthContext=createContext(null);
+export function AuthProvider({children}){const[user,setUser]=useState(()=>{try{return JSON.parse(localStorage.getItem('taskflow_user')||'null')}catch{return null}});const[workspace,setWorkspace]=useState(null);const[loading,setLoading]=useState(true);
+useEffect(()=>{let active=true;const token=localStorage.getItem('taskflow_token');if(!token){setLoading(false);return;}api.get('/auth/me').then(r=>{if(active){setUser(r.data.user);setWorkspace(r.data.workspace);localStorage.setItem('taskflow_user',JSON.stringify(r.data.user));}}).catch(()=>{if(active){setUser(null);localStorage.removeItem('taskflow_user');}}).finally(()=>active&&setLoading(false));return()=>{active=false}},[]);
+const persist=(r)=>{const{token,user:nextUser,workspace:nextWorkspace}=r.data;localStorage.setItem('taskflow_token',token);localStorage.setItem('taskflow_user',JSON.stringify(nextUser));setUser(nextUser);if(nextWorkspace)setWorkspace(nextWorkspace);return nextUser;};
+const login=async credentials=>persist(await api.post('/auth/login',credentials));const register=async details=>persist(await api.post('/auth/register',details));const logout=async()=>{try{await api.post('/auth/logout')}catch{}localStorage.removeItem('taskflow_token');localStorage.removeItem('taskflow_user');setUser(null);setWorkspace(null);};
+return <AuthContext.Provider value={{user,workspace,setWorkspace,loading,login,register,logout,setUser}}>{children}</AuthContext.Provider>;}
+export const useAuth=()=>useContext(AuthContext);
