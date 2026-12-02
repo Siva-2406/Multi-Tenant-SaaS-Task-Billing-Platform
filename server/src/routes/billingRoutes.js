@@ -1,2 +1,16 @@
-import {Router} from 'express';import {authenticate} from '../middleware/authenticate.js';import {requireRole} from '../middleware/requireRole.js';import {asyncHandler} from '../utils/asyncHandler.js';import * as c from '../controllers/billingController.js';
-const r=Router();r.get('/plans',asyncHandler(c.plans));r.get('/subscription',authenticate,requireRole('Owner'),asyncHandler(c.subscription));r.get('/invoices',authenticate,requireRole('Owner'),asyncHandler(c.invoices));export default r;
+import {Router} from 'express';
+import {authenticate} from '../middleware/authenticate.js';
+import {requireRole} from '../middleware/requireRole.js';
+import {asyncHandler} from '../utils/asyncHandler.js';
+import * as c from '../controllers/billingController.js';
+const r=Router();
+r.get('/plans',asyncHandler(c.plans));
+r.post('/webhook',asyncHandler(c.webhook));
+r.use(authenticate,requireRole('Owner'));
+r.get('/subscription',asyncHandler(c.subscription));
+r.get('/invoices',asyncHandler(c.invoices));
+r.post('/checkout',asyncHandler(c.checkout));
+r.post('/simulate',asyncHandler(c.simulatePayment));
+r.post('/cancel',asyncHandler(c.cancel));
+r.post('/downgrade',asyncHandler(c.downgrade));
+export default r;
