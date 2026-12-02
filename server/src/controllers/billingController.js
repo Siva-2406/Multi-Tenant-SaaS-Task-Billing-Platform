@@ -100,7 +100,7 @@ export async function downgrade(req,res) {
     return send(res,sub,'Plan changed in Stripe.');
   }
   if(sub.billingProvider==='stripe' && sub.providerSubscriptionId && env.paymentMode==='stripe' && planKey==='free') await stripe().subscriptions.cancel(sub.providerSubscriptionId);
-  const updated=await applyPlan(req.tenantId,planKey,'active',sub.billingProvider,{providerSubscriptionId:undefined,cancelAtPeriodEnd:false,currentPeriodStart:new Date(),currentPeriodEnd:null});
+  const updated=await applyPlan(req.tenantId,planKey,'active',sub.billingProvider,{providerSubscriptionId:null,cancelAtPeriodEnd:false,currentPeriodStart:new Date(),currentPeriodEnd:null});
   return send(res,updated,'Plan changed successfully.');
 }
 
@@ -122,7 +122,7 @@ export async function webhook(req,res) {
     const tenantId=obj.metadata?.tenantId;const planKey=obj.metadata?.plan;
     if(tenantId) {
       const status=event.type==='customer.subscription.deleted'?'canceled':(obj.status==='past_due'?'past_due':obj.status==='trialing'?'trialing':'active');
-      const update={status,cancelAtPeriodEnd:Boolean(obj.cancel_at_period_end),currentPeriodStart:obj.current_period_start?new Date(obj.current_period_start*1000):null,currentPeriodEnd:obj.current_period_end?new Date(obj.current_period_end*1000):null};
+      const update={status,cancelAtPeriodEnd:Boolean(obj.cancel_at_period_end),...(status==='canceled'?{providerSubscriptionId:null}:{}),currentPeriodStart:obj.current_period_start?new Date(obj.current_period_start*1000):null,currentPeriodEnd:obj.current_period_end?new Date(obj.current_period_end*1000):null};
       if(getPlan(planKey)) update.plan=planKey;
       const sub=await Subscription.findOneAndUpdate({tenantId,providerSubscriptionId:obj.id},{$set:update},{new:true});
       if(sub && getPlan(planKey)) await Tenant.updateOne({_id:tenantId},{$set:{plan:planKey}});
