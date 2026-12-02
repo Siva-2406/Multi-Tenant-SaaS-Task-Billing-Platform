@@ -1,3 +1,3 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {tenantFilter} from '../src/middleware/tenantScope.js';
-test('tenantFilter always binds a query to the authenticated user tenant',()=>{const req={user:{tenantId:'tenant-A'}};assert.deepEqual(tenantFilter(req,{_id:'task-B'}),{_id:'task-B',tenantId:'tenant-A'});});
-test('client-supplied tenantId cannot override authenticated tenant',()=>{const req={user:{tenantId:'tenant-A'}};assert.deepEqual(tenantFilter(req,{tenantId:'tenant-B,_id:'task-B'}),{tenantId:'tenant-A',_id:'task-B'});});
+test('tenant filter always binds query to authenticated tenant',()=>{const req={user:{tenantId:'tenant-A'}};assert.deepEqual(tenantFilter(req,{_id:'task-B'}),{_id:'task-B',tenantId:'tenant-A'});});
+test('client-supplied tenantId cannot override authenticated tenant',()=>{const req={user:{tenantId:'tenant-A'}};assert.deepEqual(tenantFilter(req,{tenantId:'tenant-B',_id:'task-B'}),{tenantId:'tenant-A',_id:'task-B'});});
