@@ -1,0 +1,2 @@
+import {Router} from 'express';import {authenticate} from '../middleware/authenticate.js';import {requireRole} from '../middleware/requireRole.js';import {asyncHandler} from '../utils/asyncHandler.js';import * as c from '../controllers/workspaceController.js';
+const r=Router();r.use(authenticate);r.get('/',asyncHandler(c.getWorkspace));r.patch('/',requireRole('Owner'),asyncHandler(c.updateWorkspace));r.delete('/',requireRole('Owner'),asyncHandler(c.deleteWorkspace));export default r;
