@@ -1,0 +1,2 @@
+import {Router} from 'express';import {authenticate} from '../middleware/authenticate.js';import {asyncHandler} from '../utils/asyncHandler.js';import * as c from '../controllers/commentController.js';
+const r=Router();r.use(authenticate);r.patch('/:commentId',asyncHandler(c.updateComment));r.delete('/:commentId',asyncHandler(c.deleteComment));export default r;
