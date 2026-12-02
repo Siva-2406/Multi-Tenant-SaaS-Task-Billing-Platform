@@ -1,0 +1,2 @@
+import {Router} from 'express';import {authenticate} from '../middleware/authenticate.js';import {requireRole} from '../middleware/requireRole.js';import {asyncHandler} from '../utils/asyncHandler.js';import * as c from '../controllers/billingController.js';
+const r=Router();r.get('/plans',asyncHandler(c.plans));r.get('/subscription',authenticate,requireRole('Owner'),asyncHandler(c.subscription));r.get('/invoices',authenticate,requireRole('Owner'),asyncHandler(c.invoices));export default r;
