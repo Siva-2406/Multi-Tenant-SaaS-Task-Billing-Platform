@@ -150,7 +150,7 @@ Backend variables: `NODE_ENV`, `PORT`, `MONGODB_URI`, `JWT_SECRET`, `JWT_EXPIRES
 
 Frontend variable: `VITE_API_URL`.
 
-Exact examples and deployment-specific values will be documented in Phase 5.
+Exact examples are provided in server/.env.example and client/.env.example.
 
 ## Testing and tenant isolation
 
@@ -166,7 +166,7 @@ The integration suite will create Tenant A and Tenant B, then attempt cross-tena
 
 ## Deployment
 
-Deployment instructions for MongoDB Atlas, Render/Railway, Vercel/Netlify and Stripe webhook registration will be added in Phase 5 with exact environment variable names.
+See the Phase 5 deployment guide below for MongoDB Atlas, Render/Railway, Vercel/Netlify and Stripe webhook registration.
 
 ## Known limitations
 
@@ -319,7 +319,7 @@ Never use live keys for the college demo or commit credentials. Stripe subscript
 - [x] Phase 2 — Initial Express/Mongoose backend and API routes committed.
 - [x] Phase 3 — React frontend committed and connected to the API.
 - [x] Phase 4 — Stripe test checkout, signed webhook and simulated payment lifecycle committed.
-- [ ] Phase 5 — Full integration tests, final seed verification, deployment guide and viva/demo material.
+- [x] Phase 5 — Tenant isolation tests, safe seed verification, deployment guide, viva questions and demo script.
 
 ---
 
