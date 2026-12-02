@@ -1,0 +1,2 @@
+import ActivityLog from '../models/ActivityLog.js';import {send} from '../utils/respond.js';
+export async function listActivity(req,res){const page=Math.max(Number(req.query.page)||1,1),limit=Math.min(Math.max(Number(req.query.limit)||20,1),100);const[items,total]=await Promise.all([ActivityLog.find({tenantId:req.tenantId}).populate('actorId','name email').sort({createdAt:-1}).skip((page-1)*limit).limit(limit),ActivityLog.countDocuments({tenantId:req.tenantId})]);return send(res,{items,pagination:{page,limit,total,pages:Math.ceil(total/limit)}});}
