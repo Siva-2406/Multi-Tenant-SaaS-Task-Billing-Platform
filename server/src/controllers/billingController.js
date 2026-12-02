@@ -50,6 +50,19 @@ export async function checkout(req,res) {
     return send(res,{mode:'simulated',subscription:sub},'Simulated payment completed.',200);
   }
   const client=stripe();
+  // Reuse an existing Stripe subscription for upgrades instead of creating a second recurring charge.
+  if(current?.providerSubscriptionId && current.billingProvider==='stripe') {
+    const remote=await client.subscriptions.retrieve(current.providerSubscriptionId);
+    let priceId=planKey==='pro'?env.stripePricePro:env.stripePriceBusiness;
+    if(!priceId) {
+      const product=await client.products.create({name:`Taskflow ${plan.name}`});
+      const price=await client.prices.create({product:product.id,currency:'usd',unit_amount:plan.price*100,recurring:{interval:'month'}});
+      priceId=price.id;
+    }
+    const updated=await client.subscriptions.update(remote.id,{items:[{id:remote.items.data[0].id,price:priceId}],proration_behavior:'create_prorations',metadata:{tenantId:String(req.tenantId),plan:planKey}});
+    const sub=await applyPlan(req.tenantId,planKey,updated.status==='trialing'?'trialing':'active','stripe',{providerCustomerId:updated.customer,providerSubscriptionId:updated.id,currentPeriodStart:updated.current_period_start?new Date(updated.current_period_start*1000):new Date(),currentPeriodEnd:updated.current_period_end?new Date(updated.current_period_end*1000):null,cancelAtPeriodEnd:Boolean(updated.cancel_at_period_end)});
+    return send(res,{mode:'stripe',subscription:sub},'Subscription updated with prorated billing.');
+  }
   let customerId=current?.providerCustomerId;
   if(!customerId){const customer=await client.customers.create({email:req.user.email,name:req.user.name,metadata:{tenantId:String(req.tenantId)}});customerId=customer.id;}
   const priceId=planKey==='pro'?env.stripePricePro:env.stripePriceBusiness;
