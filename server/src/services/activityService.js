@@ -1,0 +1,2 @@
+import ActivityLog from '../models/ActivityLog.js';
+export async function logActivity({tenantId,actorId,action,entityType,entityId=null,metadata={}}){return ActivityLog.create({tenantId,actorId,action,entityType,entityId,metadata});}
