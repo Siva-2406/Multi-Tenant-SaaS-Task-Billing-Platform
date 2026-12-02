@@ -4,7 +4,7 @@
 
 ## Project status
 
-Architecture and API contract (Phase 1). Implementation is being delivered in phases. The repository is public; do not commit real secrets.
+All five implementation phases are committed: architecture, backend, frontend, billing, tests and submission documentation. Runtime verification still requires a configured local MongoDB instance and optional Stripe test credentials.
 
 ## Assumptions
 
@@ -142,13 +142,13 @@ Roles: **Public** = no login; **Any** = authenticated; **Owner** = workspace Own
 
 ## Setup
 
-Full install and run instructions will be completed with the implementation phases. Planned requirements: Node.js 18+, npm, MongoDB local or Atlas. Copy `server/.env.example` to `server/.env` and `client/.env.example` to `client/.env`; never commit either file.
+Requirements: Node.js 18+, npm and MongoDB local or Atlas. Copy server/.env.example to server/.env and client/.env.example to client/.env; never commit either file.
 
 ## Environment variables
 
-Backend planned variables: `NODE_ENV`, `PORT`, `MONGODB_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `CLIENT_URL`, `CORS_ORIGINS`, `PAYMENT_MODE`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PRO`, `STRIPE_PRICE_BUSINESS`.
+Backend variables: `NODE_ENV`, `PORT`, `MONGODB_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `CLIENT_URL`, `CORS_ORIGINS`, `PAYMENT_MODE`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PRO`, `STRIPE_PRICE_BUSINESS`.
 
-Frontend planned variable: `VITE_API_URL`.
+Frontend variable: `VITE_API_URL`.
 
 Exact examples and deployment-specific values will be documented in Phase 5.
 
@@ -186,7 +186,7 @@ cd Multi-Tenant-SaaS-Task-Billing-Platform
 git checkout main
 ```
 
-Implementation, scripts, tests and deployment material will be added in the following phases.
+All project source, test files and submission/deployment documentation are maintained in this repository.
 
 
 ---
@@ -257,7 +257,7 @@ Requirements: Node.js 18+, npm, and MongoDB running locally or an Atlas connecti
 
 The client stores the short-lived access JWT in browser localStorage for this teaching/demo implementation and sends it as a Bearer token. A production deployment should consider an HttpOnly, Secure, SameSite cookie strategy, refresh-token rotation and stronger session revocation. The UI hides role-restricted navigation, but backend middleware remains the authority for every protected action.
 
-Billing plan display and invoice print view are connected. Checkout, plan changes and cancellation remain disabled in the UI until Phase 4 implements and verifies the payment workflow. Invitation email delivery is not configured; the backend currently returns an invitation token for controlled demonstration.
+Billing plans, simulated/Stripe checkout, plan changes, cancellation and invoice print view are connected. Invitation email delivery is not configured; the backend currently returns an invitation token for controlled demonstration.
 
 ### Phase completion status
 
@@ -265,7 +265,7 @@ Billing plan display and invoice print view are connected. Checkout, plan change
 - [x] Phase 2 — Initial Express/Mongoose backend and API routes committed.
 - [x] Phase 3 — React frontend committed and connected to the API.
 - [x] Phase 4 — Stripe test checkout, signed webhook and simulated payment lifecycle.
-- [ ] Phase 5 — Full integration tests, final seed verification, deployment guide and viva/demo material.
+- [x] Phase 5 — Tenant isolation tests, safe seed verification, deployment guide, viva questions and demo script.
 
 
 ---
@@ -320,3 +320,89 @@ Never use live keys for the college demo or commit credentials. Stripe subscript
 - [x] Phase 3 — React frontend committed and connected to the API.
 - [x] Phase 4 — Stripe test checkout, signed webhook and simulated payment lifecycle committed.
 - [ ] Phase 5 — Full integration tests, final seed verification, deployment guide and viva/demo material.
+
+---
+
+## Phase 5 — Verification, submission and presentation
+
+### Seed accounts
+
+Run npm run seed after configuring MongoDB. The seed script is repeatable and recreates only Demo Alpha and Demo Beta plus records belonging to those tenants; it does not delete subscriptions or data belonging to other workspaces.
+
+| Workspace | Owner login | Plan | Password |
+|---|---|---|---|
+| Demo Alpha | owner@demo.taskflow.test | Free | DemoPass123! |
+| Demo Beta | owner2@demo.taskflow.test | Pro | DemoPass123! |
+
+Each workspace also has a Member account: demo-alpha-member@demo.taskflow.test and demo-beta-member@demo.taskflow.test. The password is DemoPass123!. Change/remove these demo accounts before public deployment.
+
+### Final verification checklist
+
+- [ ] Install dependencies with npm install.
+- [ ] Configure MongoDB and run npm run seed.
+- [ ] Start API and frontend; confirm /health and login work.
+- [ ] Run npm run test:server and inspect skipped integration-test output.
+- [ ] Run the integration test with a disposable TEST_MONGODB_URI.
+- [ ] Run npm run build:client and resolve any build errors.
+- [ ] Test task CRUD, roles, two-tenant isolation and simulated billing in the browser.
+- [ ] If using Stripe, test Checkout and webhook delivery with test keys.
+- [ ] Replace demo credentials and configure deployment secrets before publishing.
+
+### Automated tests
+
+The backend test suite covers authenticated-tenant query filtering, tenantId schema requirements, tenant-scoped unique indexes, plan catalogue invariants, and an API integration test that attempts cross-tenant task read/update/delete.
+
+Run unit/schema tests with: npm run test:server
+
+Run the API integration test against a dedicated disposable MongoDB database with: TEST_MONGODB_URI=mongodb://127.0.0.1:27017/taskflow_isolation_test npm run test:server
+
+The integration test is skipped when TEST_MONGODB_URI is not set. Never point it at production data. Execute these checks in your own Node/MongoDB environment before submission; this project session did not run against your MongoDB instance.
+
+### Deployment guide
+
+**MongoDB Atlas:** Create a dedicated cluster and database user. Add the hosting provider's outbound IP range to Atlas Network Access. For a short-lived student demo only, 0.0.0.0/0 can be used with a strong database password; restrict it afterward. Put the Atlas connection string in the API service's MONGODB_URI and URL-encode special characters in the password.
+
+**API on Render or Railway:** Create a Node web service from this repository with root directory server. Install command: npm install. Start command: npm start. Set NODE_ENV=production, MONGODB_URI, JWT_SECRET (32+ random characters), CLIENT_URL (the deployed frontend origin), CORS_ORIGINS (that exact origin), and initially PAYMENT_MODE=simulated. Confirm /health is healthy.
+
+**Frontend on Vercel or Netlify:** Import the repository with root directory client. Build command: npm install && npm run build. Output directory: dist. Set VITE_API_URL=https://YOUR_API_HOST/api/v1. Configure SPA fallback so React Router routes return index.html. Set the API's CLIENT_URL and CORS_ORIGINS to the exact deployed frontend origin.
+
+**Enable Stripe:** Use test-mode credentials. Set PAYMENT_MODE=stripe and STRIPE_SECRET_KEY on the API host. Register https://YOUR_API_HOST/api/v1/billing/webhook in Stripe and subscribe to checkout.session.completed, customer.subscription.updated, customer.subscription.deleted and invoice.paid. Store the endpoint signing secret in STRIPE_WEBHOOK_SECRET. Configure optional recurring Price IDs and test checkout/webhook delivery before considering live payments.
+
+**Production checklist:** use HTTPS; strong unique secrets; exact CORS origins; managed database credentials and backups; monitoring and restore procedures; restricted Atlas network access; no demo accounts; secure HttpOnly cookie/refresh-token rotation and session revocation before production-grade authentication.
+
+### Five-minute project demonstration
+
+| Time | Demonstration | Explanation |
+|---|---|---|
+| 0:00–0:35 | Introduce Taskflow and open login | MERN stack, multi-tenant SaaS, task management and billing |
+| 0:35–1:15 | Sign in as Demo Alpha Owner; show dashboard | Workspace-specific metrics, usage and recent activity |
+| 1:15–2:00 | Open Projects and Kanban; create or move a task | CRUD, status workflow, search/filter and assignment |
+| 2:00–2:40 | Open Team; show roles | Owner/Admin/Member authorization and seat limits |
+| 2:40–3:25 | Open Billing; switch plan in simulated mode | Plans, server-side limits, subscription and invoice; clarify no real charge occurs |
+| 3:25–4:20 | Sign in as Demo Beta and show its tasks | Separate workspace data and tenant-scoped database queries |
+| 4:20–5:00 | Show tests and README | Security controls, isolation test and deployment plan |
+
+Best isolation proof: copy a Demo Beta task ID, sign in as Demo Alpha and request that task through the API. It should return 404. Sign in as Demo Beta and show the task still exists. The automated integration test repeats read, update and delete attempts and verifies the record remains unchanged.
+
+### Viva questions and answers
+
+1. **What is a multi-tenant SaaS application?** One application serves multiple customer workspaces. Each tenant's users and records are isolated logically while infrastructure is shared.
+2. **How does Taskflow identify a tenant?** The API verifies the JWT, loads the user and derives tenantId from that authenticated user. It never trusts tenant identity supplied in request data.
+3. **How is tenant data isolated?** Tenant-owned documents store tenantId; reads, updates and deletes include the authenticated tenant ID. Related project/user references are checked within the same tenant.
+4. **Why use MongoDB and Mongoose?** MongoDB stores flexible documents; Mongoose adds schemas, validation, references, indexes and model-level helpers.
+5. **What is JWT authentication?** The server signs a short-lived token after login. Protected middleware verifies it and loads the active user before allowing access.
+6. **Authentication vs authorization?** Authentication confirms who the user is; authorization checks what they may do. Taskflow uses JWT authentication and Owner/Admin/Member role checks.
+7. **How are passwords protected?** Passwords are hashed with bcrypt (work factor 12). Plaintext passwords are never stored and password hashes are excluded from normal user queries.
+8. **How does Stripe integration work?** The API creates a Checkout Session. Stripe sends signed webhook events; Taskflow verifies the signature using the raw body and updates billing records from verified events.
+9. **How are plan limits enforced?** The backend counts tenant seats or tasks against the active plan before creation. UI restrictions are supplementary; server checks are authoritative.
+10. **How would you scale and harden it?** Add secure refresh-token rotation, background jobs, email delivery, centralized monitoring, robust webhook retry/idempotency, backups and tenant-aware cache/index analysis.
+
+### Final project status
+
+- [x] Phase 1 — Architecture, models and API contract.
+- [x] Phase 2 — Backend and REST API.
+- [x] Phase 3 — React frontend.
+- [x] Phase 4 — Stripe and simulated billing.
+- [x] Phase 5 — Tests, safe seed script, deployment guide, viva Q&A and demo plan.
+
+The repository now contains the five-phase college project. Run the final verification checklist in your own MongoDB/Node environment before submitting. No claim is made that a live deployment or live Stripe transaction has been performed.
