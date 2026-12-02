@@ -264,5 +264,59 @@ Billing plan display and invoice print view are connected. Checkout, plan change
 - [x] Phase 1 — Architecture, models and API contract documented.
 - [x] Phase 2 — Initial Express/Mongoose backend and API routes committed.
 - [x] Phase 3 — React frontend committed and connected to the API.
-- [ ] Phase 4 — Stripe test checkout, signed webhook and simulated payment lifecycle.
+- [x] Phase 4 — Stripe test checkout, signed webhook and simulated payment lifecycle.
+- [ ] Phase 5 — Full integration tests, final seed verification, deployment guide and viva/demo material.
+
+
+---
+
+## Implementation update — Phase 4 billing
+
+Billing actions are now connected end-to-end:
+
+- Owner-only checkout endpoint creates a Stripe Checkout Session in subscription mode when `PAYMENT_MODE=stripe`.
+- Stripe webhooks verify the `Stripe-Signature` against the untouched raw request body before updating subscription state.
+- Verified checkout completion and subscription lifecycle events update the tenant subscription and workspace plan.
+- Paid Stripe invoices are recorded idempotently using the provider invoice ID; the existing tenant-scoped invoice history and print view display them.
+- Owners can schedule cancellation at period end and downgrade only when current seat/task usage fits the target plan.
+- `PAYMENT_MODE=simulated` provides a local demo payment flow and creates a clearly simulated invoice without contacting a payment provider.
+
+### Billing API
+
+| Method | Path | Role | Behavior |
+|---|---|---|---|
+| GET | `/api/v1/billing/plans` | Public | List plans and limits |
+| GET | `/api/v1/billing/subscription` | Owner | Current tenant subscription |
+| POST | `/api/v1/billing/checkout` | Owner | Body: `{ "plan": "pro" | "business" }`; creates Stripe Checkout or completes a simulated payment |
+| POST | `/api/v1/billing/downgrade` | Owner | Body: `{ "plan": "free" | "pro" }`; validates usage before changing plan |
+| POST | `/api/v1/billing/cancel` | Owner | Schedules cancellation at the end of the current period |
+| POST | `/api/v1/billing/webhook` | Stripe | Verifies and processes provider events; do not call from the browser |
+| GET | `/api/v1/invoices` | Owner | List invoices for the authenticated tenant |
+
+### Run billing locally
+
+**No Stripe account required:** leave `PAYMENT_MODE=simulated` in `server/.env`. Sign in as a workspace Owner, open Billing, and choose Pro or Business. The simulated checkout updates the subscription and adds a paid demo invoice. This mode is only for demonstrations and is not a real payment.
+
+**Stripe test mode:**
+
+1. Create a Stripe account and use test-mode API credentials. Set `PAYMENT_MODE=stripe` and `STRIPE_SECRET_KEY=sk_test_...` in `server/.env`.
+2. Optionally create recurring monthly Stripe Prices and set `STRIPE_PRICE_PRO` and `STRIPE_PRICE_BUSINESS`. If Price IDs are blank, Taskflow supplies monthly inline Price data to Checkout.
+3. Start the API and expose its local port with the Stripe CLI, for example:
+
+   ```bash
+   stripe listen --forward-to localhost:5000/api/v1/billing/webhook
+   ```
+
+4. Copy the CLI's webhook signing secret (the `whsec_...` value) into `STRIPE_WEBHOOK_SECRET`, restart the API, and use the Billing page to start Checkout.
+5. Complete the hosted test checkout with a Stripe test card such as `4242 4242 4242 4242`, a future expiry date, and any CVC/postal code. Confirm the subscription and invoice after the webhook is delivered.
+6. For a deployed environment, register the public endpoint `https://YOUR_API_HOST/api/v1/billing/webhook` in the Stripe Dashboard and set that endpoint's signing secret as `STRIPE_WEBHOOK_SECRET`.
+
+Never use live keys for the college demo or commit credentials. Stripe subscription state is changed by verified webhooks; a successful redirect alone is not treated as proof of payment.
+
+### Phase completion status
+
+- [x] Phase 1 — Architecture, models and API contract documented.
+- [x] Phase 2 — Initial Express/Mongoose backend and API routes committed.
+- [x] Phase 3 — React frontend committed and connected to the API.
+- [x] Phase 4 — Stripe test checkout, signed webhook and simulated payment lifecycle committed.
 - [ ] Phase 5 — Full integration tests, final seed verification, deployment guide and viva/demo material.
