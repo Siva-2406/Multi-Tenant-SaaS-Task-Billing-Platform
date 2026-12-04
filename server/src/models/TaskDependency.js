@@ -1,0 +1,3 @@
+import mongoose from 'mongoose';
+const schema=new mongoose.Schema({tenantId:{type:mongoose.Schema.Types.ObjectId,ref:'Tenant',required:true,index:true},taskId:{type:mongoose.Schema.Types.ObjectId,ref:'Task',required:true},dependsOnTaskId:{type:mongoose.Schema.Types.ObjectId,ref:'Task',required:true},createdBy:{type:mongoose.Schema.Types.ObjectId,ref:'User',required:true}},{timestamps:true});
+schema.index({tenantId:1,taskId:1,dependsOnTaskId:1},{unique:true});export default mongoose.model('TaskDependency',schema);
