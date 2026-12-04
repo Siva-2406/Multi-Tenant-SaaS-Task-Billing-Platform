@@ -406,3 +406,143 @@ Best isolation proof: copy a Demo Beta task ID, sign in as Demo Alpha and reques
 - [x] Phase 5 — Tests, safe seed script, deployment guide, viva Q&A and demo plan.
 
 The repository now contains the five-phase college project. Run the final verification checklist in your own MongoDB/Node environment before submitting. No claim is made that a live deployment or live Stripe transaction has been performed.
+
+---
+
+# Taskflow Productivity Pack — Five Advanced Features
+
+This update adds five tenant-aware productivity capabilities to the existing MERN application. The implementation is registered under `/api/v1/productivity` and reuses the existing JWT authentication, authenticated tenant context, Mongoose models, Express error handling and standard response envelope.
+
+## 1. Smart Task Templates
+
+Workspace users can create reusable task definitions containing a template name, task title, description, priority, optional project and a due-date offset in days. Applying a template creates a real task in the current workspace, calculates its due date from the configured offset and records the authenticated user as creator/updater. Template names are unique within a workspace, not globally.
+
+## 2. Recurring Task Automation
+
+Users can define daily, weekly or monthly task rules with a next-run timestamp, priority, optional project and assignee. When a rule becomes due, an authorized authenticated caller can generate the task. The API advances the next-run timestamp according to the selected frequency and stores the last generation time. Rules can be paused or resumed.
+
+**Scheduling note:** generation is intentionally exposed as an authenticated API operation. A production deployment should invoke due rules from a protected background worker/cron process, add distributed locking and make generation idempotent before enabling unattended automation across multiple server instances.
+
+## 3. Task Dependencies
+
+A task can declare another task as a prerequisite. The API verifies that both tasks belong to the authenticated tenant, rejects self-dependencies and rejects a direct reverse dependency that would create a two-task cycle. Dependencies can be listed and removed independently. The dependency records are tenant-scoped and uniquely indexed.
+
+A dependency is currently informational: the task status endpoint does not automatically block completion or transitions. A future workflow policy can enforce prerequisite completion once the desired team rules are defined.
+
+## 4. Team Time Tracking
+
+Each user can start one active timer at a time. Starting a timer validates that the target task belongs to the current workspace. Stopping the timer records its end timestamp and duration in seconds. Time entries retain the task, user, tenant and optional note. Members see their own time entries; workspace Owners/Admins can review workspace time entries.
+
+## 5. Custom Saved Views
+
+Users can save named task filters for status, priority, project, assignee and due-before date. Views are private to the creating user and tenant. Applying a saved view returns matching tenant-scoped tasks; users can list and delete their own views.
+
+## Productivity API reference
+
+All routes require `Authorization: Bearer <access-token>`. The base path is `/api/v1/productivity`. Responses follow the project's standard `{ success, data, message }` format.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/templates` | List workspace task templates |
+| POST | `/templates` | Create a template |
+| DELETE | `/templates/:id` | Delete a template |
+| POST | `/templates/:id/apply` | Create a task from a template; optional `assigneeId` |
+| GET | `/recurring` | List recurring rules |
+| POST | `/recurring` | Create a daily/weekly/monthly rule |
+| POST | `/recurring/:id/generate` | Generate a task when the rule is due |
+| PATCH | `/recurring/:id` | Pause/resume with `{ "active": false }` |
+| GET | `/tasks/:taskId/dependencies` | List prerequisites |
+| POST | `/tasks/:taskId/dependencies` | Add prerequisite with `{ "dependsOnTaskId": "..." }` |
+| DELETE | `/tasks/:taskId/dependencies/:id` | Remove prerequisite |
+| POST | `/time/start` | Start timer with `{ "taskId": "...", "note": "..." }` |
+| POST | `/time/stop` | Stop the current user's active timer |
+| GET | `/time` | List time entries; optional `?taskId=...` |
+| GET | `/views` | List current user's saved views |
+| POST | `/views` | Save a named view and filter object |
+| GET | `/views/:id/tasks` | Apply a saved view |
+| DELETE | `/views/:id` | Delete a saved view |
+
+### Example requests
+
+Create a template:
+
+```json
+{
+  "name": "Weekly report",
+  "title": "Prepare weekly team report",
+  "description": "Summarize progress, blockers and next steps.",
+  "priority": "medium",
+  "defaultDueDays": 2
+}
+```
+
+Create a recurring rule:
+
+```json
+{
+  "title": "Review project progress",
+  "frequency": "weekly",
+  "nextRunAt": "2026-12-07T09:00:00.000Z",
+  "priority": "high"
+}
+```
+
+Save a personal view:
+
+```json
+{
+  "name": "Urgent work",
+  "filters": {
+    "priority": "urgent",
+    "status": "in_progress"
+  }
+}
+```
+
+Start a timer:
+
+```json
+{
+  "taskId": "YOUR_TENANT_TASK_ID",
+  "note": "Implementation and testing"
+}
+```
+
+## Data model and isolation
+
+Five new Mongoose models were added: `TaskTemplate`, `RecurringTask`, `TaskDependency`, `TimeEntry` and `SavedTaskView`. Each record carries a required `tenantId`. Saved views additionally carry `userId` to enforce personal ownership. Task, project and assignee references are checked against the authenticated tenant before creating related records. No endpoint accepts a tenant ID from the client as an authorization source.
+
+Indexes support tenant-scoped lookups, unique template/view names and unique dependency pairs. Time entries retain timestamps and calculated duration for reporting.
+
+## Validation and operational notes
+
+- Every productivity endpoint uses the existing authentication middleware.
+- Task/project/member references are verified within the current tenant.
+- Task creation from templates and recurring rules uses the existing server-side plan task limit.
+- A user cannot run multiple active timers simultaneously.
+- Recurring generation is manual/API-triggered in this release; configure a protected scheduler for unattended execution.
+- Dependency checks reject self-links and direct reverse links; deeper graph-cycle detection and strict dependency enforcement are future hardening items.
+- Run the backend test suite and client production build in a configured Node.js/MongoDB environment before deployment.
+
+## New source files
+
+- `server/src/models/TaskTemplate.js`
+- `server/src/models/RecurringTask.js`
+- `server/src/models/TaskDependency.js`
+- `server/src/models/TimeEntry.js`
+- `server/src/models/SavedTaskView.js`
+- `server/src/controllers/productivityController.js`
+- `server/src/routes/productivityRoutes.js`
+
+The API router registers the new module at `/productivity` in `server/src/routes/index.js`.
+
+## Verification checklist for the productivity pack
+
+- [ ] Create a template and apply it; verify the generated task and due date.
+- [ ] Create a recurring rule with a past next-run time; generate it and verify the next-run timestamp advances.
+- [ ] Try to link a task to itself and verify the API rejects it.
+- [ ] Start a timer, try starting a second timer, then stop the first and verify duration.
+- [ ] Save a personal view and verify another user cannot list, apply or delete it.
+- [ ] Attempt to use another tenant's task/project/member IDs and verify the API rejects the references.
+- [ ] Run `npm run test:all` with MongoDB configured and inspect all output before deployment.
+
