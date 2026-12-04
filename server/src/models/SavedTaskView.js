@@ -1,0 +1,3 @@
+import mongoose from 'mongoose';
+const schema=new mongoose.Schema({tenantId:{type:mongoose.Schema.Types.ObjectId,ref:'Tenant',required:true,index:true},userId:{type:mongoose.Schema.Types.ObjectId,ref:'User',required:true},name:{type:String,required:true,trim:true,maxlength:60},filters:{status:{type:String,enum:['todo','in_progress','done']},priority:{type:String,enum:['low','medium','high','urgent']},projectId:mongoose.Schema.Types.ObjectId,assigneeId:mongoose.Schema.Types.ObjectId,dueBefore:Date}},{timestamps:true});
+schema.index({tenantId:1,userId:1,name:1},{unique:true});export default mongoose.model('SavedTaskView',schema);
