@@ -1,0 +1,3 @@
+import mongoose from 'mongoose';
+const schema=new mongoose.Schema({tenantId:{type:mongoose.Schema.Types.ObjectId,ref:'Tenant',required:true,index:true},name:{type:String,required:true,trim:true,maxlength:100},title:{type:String,required:true,trim:true,maxlength:180},description:{type:String,default:'',maxlength:5000},priority:{type:String,enum:['low','medium','high','urgent'],default:'medium'},defaultDueDays:{type:Number,min:0,max:365,default:0},projectId:{type:mongoose.Schema.Types.ObjectId,ref:'Project',default:null},createdBy:{type:mongoose.Schema.Types.ObjectId,ref:'User',required:true}},{timestamps:true});
+schema.index({tenantId:1,name:1},{unique:true});export default mongoose.model('TaskTemplate',schema);
