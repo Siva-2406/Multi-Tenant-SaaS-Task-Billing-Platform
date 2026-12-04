@@ -1,0 +1,11 @@
+import {Router} from 'express';
+import {authenticate} from '../middleware/authenticate.js';
+import {asyncHandler} from '../utils/asyncHandler.js';
+import * as c from '../controllers/productivityController.js';
+const r=Router();r.use(authenticate);
+r.get('/templates',asyncHandler(c.listTemplates));r.post('/templates',asyncHandler(c.createTemplate));r.delete('/templates/:id',asyncHandler(c.deleteTemplate));r.post('/templates/:id/apply',asyncHandler(c.applyTemplate));
+r.get('/recurring',asyncHandler(c.listRecurring));r.post('/recurring',asyncHandler(c.createRecurring));r.post('/recurring/:id/generate',asyncHandler(c.generateRecurring));r.patch('/recurring/:id',asyncHandler(c.setRecurringActive));
+r.get('/tasks/:taskId/dependencies',asyncHandler(c.listDependencies));r.post('/tasks/:taskId/dependencies',asyncHandler(c.addDependency));r.delete('/tasks/:taskId/dependencies/:id',asyncHandler(c.removeDependency));
+r.post('/time/start',asyncHandler(c.startTimer));r.post('/time/stop',asyncHandler(c.stopTimer));r.get('/time',asyncHandler(c.listTimeEntries));
+r.get('/views',asyncHandler(c.listSavedViews));r.post('/views',asyncHandler(c.createSavedView));r.get('/views/:id/tasks',asyncHandler(c.applySavedView));r.delete('/views/:id',asyncHandler(c.deleteSavedView));
+export default r;
