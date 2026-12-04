@@ -547,3 +547,24 @@ The API router registers the new module at `/productivity` in `server/src/routes
 - [ ] Attempt to use another tenant's task/project/member IDs and verify the API rejects the references.
 - [ ] Run `npm run test:all` with MongoDB configured and inspect all output before deployment.
 
+
+
+---
+
+## Account experience updates
+
+### Dark and light themes
+- A theme toggle is available in the application header.
+- The selected theme is saved in browser local storage as `taskflow_theme` and restored on the next visit.
+- Light theme is the default when no preference has been saved.
+- Dark theme styles cover the workspace shell, navigation, dashboards, tables, forms, cards, dialogs and account pages.
+
+### Edit profile
+- Open **My profile** by selecting the account area at the bottom of the sidebar or the avatar in the header.
+- Update your display name and email address.
+- The authenticated API endpoint is `PATCH /api/v1/auth/profile`.
+- The server validates the name and email and prevents an email address already assigned to another account from being reused.
+- The user's role is displayed as read-only; role changes remain a workspace administration action.
+
+### Sidebar cleanup
+- Removed the “Need a hand?” promotional/help card from the sidebar to keep the workspace navigation focused.
