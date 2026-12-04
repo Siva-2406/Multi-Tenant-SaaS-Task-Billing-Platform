@@ -1,6 +1,6 @@
 # Taskflow — Multi-Tenant SaaS Task & Billing Platform
 
-> College project built with the MERN stack. Taskflow gives each company an isolated workspace for team task management, projects, subscriptions and invoices.
+> College project built with the MERN stack. Taskflow gives each company an isolated workspace for team task management, projects, subscriptions and invoices. The platform now also includes five advanced productivity APIs: reusable task templates, recurring task rules, task dependencies, time tracking and personal saved views.
 
 ## Project status
 
@@ -26,6 +26,7 @@ All five implementation phases are committed: architecture, backend, frontend, b
 - Dashboard metrics, per-member task chart and plan usage.
 - Free, Pro and Business plans, usage enforcement, checkout, webhook confirmation, cancellation and invoice history.
 - Responsive React interface, accessible forms, loading/empty/error states and notifications.
+- Advanced productivity API pack: Smart Task Templates, Recurring Task Automation, Task Dependencies, Team Time Tracking and Custom Saved Views (documented below).
 
 ## Architecture
 
