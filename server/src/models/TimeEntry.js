@@ -1,0 +1,3 @@
+import mongoose from 'mongoose';
+const schema=new mongoose.Schema({tenantId:{type:mongoose.Schema.Types.ObjectId,ref:'Tenant',required:true,index:true},taskId:{type:mongoose.Schema.Types.ObjectId,ref:'Task',required:true},userId:{type:mongoose.Schema.Types.ObjectId,ref:'User',required:true},startedAt:{type:Date,required:true},endedAt:Date,durationSeconds:{type:Number,min:0,default:0},note:{type:String,default:'',maxlength:500}},{timestamps:true});
+schema.index({tenantId:1,userId:1,endedAt:1});schema.index({tenantId:1,taskId:1,startedAt:-1});export default mongoose.model('TimeEntry',schema);
