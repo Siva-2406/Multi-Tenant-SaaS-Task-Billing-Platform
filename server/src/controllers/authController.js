@@ -5,3 +5,14 @@ export async function login(req,res){const user=await User.findOne({email:String
 export async function me(req,res){return send(res,{user:publicUser(req.user),workspace:{id:req.tenant._id,name:req.tenant.name,slug:req.tenant.slug,plan:req.tenant.plan,settings:req.tenant.settings}});}
 export async function logout(_req,res){return send(res,null,'Signed out. Remove the access token from this device.');}
 export async function changePassword(req,res){const user=await User.findById(req.user._id).select('+passwordHash');if(!(await bcrypt.compare(req.body.currentPassword||'',user.passwordHash)))throw new AppError('Current password is incorrect.',400,'PASSWORD_MISMATCH');if(!req.body.newPassword||req.body.newPassword.length<8)throw new AppError('New password must be at least 8 characters.',422,'WEAK_PASSWORD');user.passwordHash=await bcrypt.hash(req.body.newPassword,12);await user.save();return send(res,null,'Password changed. Sign in again on other devices.');}
+export async function updateProfile(req,res){
+  const name=String(req.body.name||'').trim();
+  const email=String(req.body.email||'').trim().toLowerCase();
+  if(!name||name.length>80)throw new AppError('Name is required and must be 80 characters or fewer.',422,'INVALID_NAME');
+  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||email.length>254)throw new AppError('Enter a valid email address.',422,'INVALID_EMAIL');
+  if(email!==req.user.email&&await User.exists({email,_id:{$ne:req.user._id}}))throw new AppError('This email address is already in use.',409,'EMAIL_EXISTS');
+  req.user.name=name;
+  req.user.email=email;
+  await req.user.save();
+  return send(res,{user:publicUser(req.user)},'Profile updated successfully.');
+}
